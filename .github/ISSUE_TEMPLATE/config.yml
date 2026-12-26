@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: No GitHub Account? Quick Feedback Form
+    url: https://fire-queen.github.io/raider-ledger-site/feedback.html
+    about: Submit a bug report, loot correction, or feature request via email without a GitHub account.

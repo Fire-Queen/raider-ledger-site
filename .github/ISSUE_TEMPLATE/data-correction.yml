@@ -1,0 +1,38 @@
+name: Loot / Quest / Catalog Correction
+description: Report an inaccurate item location, ARC drop, quest prerequisite, recipe, or missing entry.
+title: "[Data]: "
+labels: ["data-fix", "triage"]
+body:
+  - type: dropdown
+    id: data_type
+    attributes:
+      label: What needs updating?
+      options:
+        - Item drop location / POI / map
+        - ARC enemy spawn map
+        - Crafting recipe / bench level / sell value
+        - Quest objective / prerequisite / reward
+        - Project phase / task / reward
+        - Missing item, blueprint, or quest
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Item, Quest, or Project Name
+      placeholder: "e.g., Bombardier Cell / Sizing Things Up"
+    validations:
+      required: true
+  - type: input
+    id: map_condition
+    attributes:
+      label: Map / Condition (if applicable)
+      placeholder: "e.g., Buried City (Redirection)"
+  - type: textarea
+    id: details
+    attributes:
+      label: What's wrong & what should it say?
+      placeholder: Describe what you saw in-game (screenshots welcome!).
+    validations:
+      required: true

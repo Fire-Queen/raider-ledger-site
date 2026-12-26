@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest a new feature or quality-of-life improvement for Raider Ledger.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      placeholder: e.g., When planning a raid I want to...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Idea
+      placeholder: Describe how you'd like it to work.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context (Optional)
+      placeholder: Any extra notes or screenshots...

@@ -48,6 +48,36 @@
       margin: 0 auto;
     }
 
+    nav.site-nav {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    nav.site-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    nav.site-nav a:hover {
+      color: var(--text-primary);
+      border-color: var(--border-accent);
+    }
+
+    nav.site-nav a.active {
+      color: var(--accent-cyan);
+      border-color: var(--border-accent);
+      background-color: var(--bg-elevated);
+    }
+
     header.hero {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -193,6 +223,10 @@
 </head>
 <body>
   <div class="container">
+    <nav class="site-nav" aria-label="Site navigation">
+      <a href="index.html" class="active">Privacy Policy</a>
+      <a href="feedback.html">Feedback &amp; Bug Reports</a>
+    </nav>
     <header class="hero">
       <span class="eyebrow">Privacy Policy</span>
       <h1>Raider Ledger</h1>
