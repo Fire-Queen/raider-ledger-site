@@ -1,0 +1,122 @@
+name: Issue Watcher
+
+on:
+  issues:
+    types: [opened, reopened]
+  schedule:
+    # Daily open-issues digest at 14:00 UTC (8:00 AM CST / 9:00 AM CDT)
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  watch-issues:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Triage & auto-reply on new issue
+        if: github.event_name == 'issues' && github.event.action == 'opened'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const labels = (issue.labels || []).map(l => l.name);
+            const isBug = labels.includes("bug");
+            const lines = [
+              `Thanks for the report, @${issue.user.login}!`,
+              "",
+              "This has been logged in our triage queue for **Raider Ledger**."
+            ];
+            if (isBug) {
+              lines.push(
+                "",
+                "If you haven't already, you can attach screenshots or export a log from **⚙ → Debug Logging** inside Raider Ledger to help us reproduce this faster."
+              );
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: lines.join("\n")
+            });
+
+      - name: Build open-issues digest summary
+        uses: actions/github-script@v7
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        with:
+          script: |
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100
+            });
+            const issuesOnly = openIssues.filter(i => !i.pull_request);
+
+            const byLabel = (name) => issuesOnly.filter(i => (i.labels || []).some(l => l.name === name));
+            const bugs = byLabel("bug");
+            const dataFixes = byLabel("data-fix");
+            const features = byLabel("enhancement");
+
+            const summary = core.summary
+              .addHeading(`Raider Ledger — Open Issues Digest (${issuesOnly.length})`, 2)
+              .addTable([
+                [
+                  { data: "Metric", header: true },
+                  { data: "Count", header: true }
+                ],
+                ["Total Open Issues", String(issuesOnly.length)],
+                ["Bugs (`bug`)", String(bugs.length)],
+                ["Data Fixes (`data-fix`)", String(dataFixes.length)],
+                ["Feature Requests (`enhancement`)", String(features.length)]
+              ]);
+
+            if (issuesOnly.length > 0) {
+              const rows = [
+                [
+                  { data: "#", header: true },
+                  { data: "Title", header: true },
+                  { data: "Labels", header: true },
+                  { data: "Author", header: true }
+                ],
+                ...issuesOnly.slice(0, 50).map(i => [
+                  `[#${i.number}](${i.html_url})`,
+                  i.title.replace(/\|/g, "\\|"),
+                  (i.labels || []).map(l => l.name).join(", ") || "—",
+                  i.user.login
+                ])
+              ];
+              summary.addHeading("Open Queue", 3).addTable(rows);
+            }
+
+            await summary.write();
+
+            // Optional Discord webhook notification (no-op if secret is not configured)
+            const webhook = process.env.DISCORD_WEBHOOK_URL;
+            if (!webhook) {
+              core.info("DISCORD_WEBHOOK_URL not set; skipping Discord notification.");
+              return;
+            }
+
+            let content = null;
+            if (context.eventName === "issues") {
+              const issue = context.payload.issue;
+              const labelText = (issue.labels || []).map(l => `\`${l.name}\``).join(" ") || "none";
+              content = `**[Raider Ledger]** Issue **${context.payload.action}**: [#${issue.number} ${issue.title}](<${issue.html_url}>) by @${issue.user.login}\nLabels: ${labelText} • Open total: ${issuesOnly.length}`;
+            } else if (issuesOnly.length > 0) {
+              content = `**[Raider Ledger Daily Digest]** ${issuesOnly.length} open issue(s) — Bugs: ${bugs.length}, Data fixes: ${dataFixes.length}, Features: ${features.length}\n<https://github.com/${context.repo.owner}/${context.repo.repo}/issues>`;
+            }
+
+            if (content) {
+              const res = await fetch(webhook, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content })
+              });
+              if (!res.ok) {
+                core.warning(`Discord webhook returned HTTP ${res.status}`);
+              }
+            }
